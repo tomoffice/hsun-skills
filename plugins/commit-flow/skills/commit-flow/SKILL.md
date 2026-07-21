@@ -16,17 +16,21 @@ Run `git branch --show-current` to get the current branch.
 If you are on a **protected branch** (`main`, `master`, `develop`), **direct commits are forbidden**. You must:
 1. Ask the user for the name of the feature/fix for this change
 2. Decide the branch type and its **parent branch** — the parent depends on the type, not on whichever branch you currently happen to be on:
-   - General development (new feature / bug fix / refactor) → `features/<short-description>`, parented off **`develop`**
+   - General development (new feature / bug fix / refactor) → `features/...`, parented off **`develop`**
    - Emergency fix → `hotfixes/<short-description>`, parented off **`master`**
-3. Switch to the correct parent first, then branch from it:
+3. For `features/...` only, decide whether the change belongs to a clear domain/module — use the **same judgment as the commit `scope` field** in Step 3, and it's fine to look at which domain folder the changed files live in (e.g. `services/auth/`, `internal/payment/`, `plugins/<name>/`) to name it:
+   - Belongs to one clear domain → `features/<scope>/<short-description>` (three-part), `<scope>` = that domain/folder name
+   - No clear domain (small project, or the change spans multiple areas with no single owner) → `features/<short-description>` (two-part)
+4. Switch to the correct parent first, then branch from it:
    ```bash
    git checkout develop   # for features/...
-   git checkout -b features/<short-description>
+   git checkout -b features/<short-description>          # no clear domain
+   git checkout -b features/<scope>/<short-description>   # belongs to one domain
 
    git checkout master    # for hotfixes/...
    git checkout -b hotfixes/<short-description>
    ```
-4. Continue with the remaining steps
+5. Continue with the remaining steps
 
 > Note: the distinction between bug/refactor is expressed by the commit **type** (`fix`/`refactor`), not by the branch name.
 
@@ -147,12 +151,14 @@ git merge --no-ff hotfixes/<short-description>
 
 | Scenario | Format | Example |
 |------|------|------|
-| General development (new feature / bug fix / refactor) | `features/<description>` | `features/add-user-export` |
+| General development, no clear domain | `features/<description>` | `features/add-user-export` |
+| General development, belongs to one clear domain | `features/<scope>/<description>` | `features/auth/add-jwt-refresh` |
 | Emergency fix | `hotfixes/<description>` | `hotfixes/payment-crash` |
 | Release | `releases/<version>` | `releases/v1.2.0` |
 
 > There are only five kinds of branches: `master`, `develop` (protected), and `features/`, `releases/`, `hotfixes/` (folder-style plural naming).
 > Bugs/refactors do not get a separate branch; they are distinguished by the commit type instead.
+> The `<scope>` in a `features/<scope>/<description>` branch is the same concept as the commit `scope` field (Step 3) — the domain/module the change belongs to, not a repo-structure detection (package count, workspace tooling, etc.). Only add it when the change clearly belongs to one domain; otherwise use the two-part form.
 
 ## Reference: Git Flow Diagram
 
