@@ -15,10 +15,17 @@ Run `git branch --show-current` to get the current branch.
 
 If you are on a **protected branch** (`main`, `master`, `develop`), **direct commits are forbidden**. You must:
 1. Ask the user for the name of the feature/fix for this change
-2. Create a new branch based on the nature of the change (plural + folder-style naming):
-   - General development (new feature / bug fix / refactor) → `features/<short-description>`
-   - Emergency fix → `hotfixes/<short-description>`
-3. Run `git checkout -b <branch-name>` to switch to it
+2. Decide the branch type and its **parent branch** — the parent depends on the type, not on whichever branch you currently happen to be on:
+   - General development (new feature / bug fix / refactor) → `features/<short-description>`, parented off **`develop`**
+   - Emergency fix → `hotfixes/<short-description>`, parented off **`master`**
+3. Switch to the correct parent first, then branch from it:
+   ```bash
+   git checkout develop   # for features/...
+   git checkout -b features/<short-description>
+
+   git checkout master    # for hotfixes/...
+   git checkout -b hotfixes/<short-description>
+   ```
 4. Continue with the remaining steps
 
 > Note: the distinction between bug/refactor is expressed by the commit **type** (`fix`/`refactor`), not by the branch name.
@@ -72,7 +79,9 @@ The commit message should end with the subject (and body) only — do not append
 
 After the commit is complete, remind the user:
 - It is recommended to run `git push origin <branch-name>`, then open a PR on the Git platform
-- The merge path follows Git Flow: `features`/`hotfixes` → `develop`, always using `--no-ff` merges
+- The merge-back path depends on branch type:
+  - `features/...` → merge into `develop` only, `--no-ff`
+  - `hotfixes/...` → merge into **both** `master` (tagged, immediately) **and** `develop` (to keep the lines in sync), `--no-ff` — see Step 6
 
 ### Step 6 — Mandatory flow for merging back into master (release gatekeeping)
 
@@ -91,13 +100,31 @@ If the user wants to merge changes back into `master` (going live / release), yo
    ```bash
    git checkout master
    git merge --no-ff releases/<version>
+   git tag <version>          # e.g. 1.2.0
 
    git checkout develop
    git merge --no-ff releases/<version>
    ```
 5. **Confirm with the user** before any push to a protected branch
 
-> Branch flow: `features`/`hotfixes` → `develop` → `releases` → `master`, all merges use `--no-ff`.
+#### Exception: `hotfixes/...` bypass the release gate
+
+`hotfixes/...` branches are the one exception to the rule above. Because they exist to fix a live production issue, they merge **directly into `master`** — no `releases/...` branch needed — and then merge back into `develop` to keep both lines in sync:
+
+```bash
+git checkout master
+git merge --no-ff hotfixes/<short-description>
+git tag <version>          # e.g. 1.1.1
+
+git checkout develop
+git merge --no-ff hotfixes/<short-description>
+```
+
+**Confirm with the user** before any push to a protected branch, same as the release flow.
+
+> Branch flow: `features/...` → `develop` → `releases/...` → `master`.
+> `hotfixes/...` → `master` (tagged) and `develop` directly, skipping `releases/...`.
+> All merges use `--no-ff`.
 
 ---
 
@@ -126,6 +153,10 @@ If the user wants to merge changes back into `master` (going live / release), yo
 
 > There are only five kinds of branches: `master`, `develop` (protected), and `features/`, `releases/`, `hotfixes/` (folder-style plural naming).
 > Bugs/refactors do not get a separate branch; they are distinguished by the commit type instead.
+
+## Reference: Git Flow Diagram
+
+See `references/git-flow-diagram.md` for the visual git-flow diagram (mermaid gitGraph) that the branch/merge rules above are based on — load it if you need to double-check the parent/merge relationships between `features`, `releases`, `hotfixes`, `develop`, and `master`.
 
 ## Examples
 
