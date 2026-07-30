@@ -40,6 +40,20 @@ If you are on a **protected branch** (`main`, `master`, `develop`), **direct com
 2. If there are unstaged changes, ask the user which files to stage; if unspecified, propose a suggestion based on the changes and confirm
 3. Run `git diff --staged` to carefully analyze the actual changes
 
+### Step 2b — Topic-match check (applies even when NOT on a protected branch)
+
+Being on an existing `features/...`/`hotfixes/...` branch does not by itself mean it's the right destination for whatever you're about to commit. Step 1 only stops you when the current branch is *protected* — it says nothing about whether the branch you're already on actually matches the change. Don't assume "not protected" means "safe to commit here."
+
+Using the **final staged diff from Step 2.3** (after the staging decision is settled, not before), compare it against the branch's own stated topic (its name, and its existing commits if useful):
+
+- **Clear match** (the change is what the branch name describes, or a natural continuation of it) → proceed normally, no need to ask.
+- **Clear mismatch** (the diff is about a different feature/module than the branch name describes — e.g. a `features/foo/cache-control-middleware` branch receiving an unrelated change to a `templateId` field on a different API) → **stop and ask the user** before composing the commit message, offering:
+  1. Cut a new `features/...` branch off `develop` for this change (per Step 1's branching rules) and commit there instead
+  2. Proceed on the current branch anyway (e.g. the user considers it a deliberate shared/staging branch, or splitting isn't worth it here)
+- Only raise this when the mismatch is unambiguous — don't interrogate every commit. Small fixups, docs, or work that's clearly in service of the branch's stated goal don't need this check.
+- If Step 2.2's staging decision changes what's staged after you already did this check once, re-run the comparison against the new `git diff --staged` before moving on — don't rely on a topic read of a diff that's no longer what's about to be committed.
+- If the user picks option 1 **after a commit has already been made** on the mismatched branch, the split is still doable without losing work: create the new branch pointing at that commit (`git branch <new-branch> <commit-hash>`, no need to cherry-pick since it's the same commit), then reset the original branch back to its pre-commit tip (`git reset --mixed <parent-commit>` — not `--hard`, so any *other*, unrelated uncommitted changes already sitting in the working tree are preserved) and restore any files the mismatched commit touched back to their pre-commit content.
+
 ### Step 3 — Compose the commit message
 
 **type** (required, see quick-reference table below)
