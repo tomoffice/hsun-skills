@@ -46,6 +46,21 @@ Being on an existing `features/...`/`hotfixes/...` branch does not by itself mea
 
 Using the **final staged diff from Step 2.3** (after the staging decision is settled, not before), compare it against the branch's own stated topic (its name, and its existing commits if useful):
 
+#### Mandatory domain isolation for `features/...`
+
+Before applying the general topic-match rules below, enforce this check whenever the current branch is `features/...`:
+
+1. Read the branch's declared domain from its name:
+   - `features/<scope>/<description>` declares domain `<scope>`.
+   - `features/<description>` declares no domain.
+2. Determine the staged change's domain using the **same judgment as the commit `scope` field** in Step 3 and the domain decision in Step 1 (for example, the domain folder containing the changed files).
+3. Treat the domains as matching only when both are the same clear domain, or when neither has a clear domain.
+4. If the domains do not match, **stop and ask the user how to proceed** before composing the commit message. Offer:
+   1. **Recommended:** Ask for the new feature/fix name, switch to `develop`, then create a new `features/<scope>/<description>` (clear domain) or `features/<description>` (no clear domain) branch from `develop` and commit there.
+   2. Continue on the current branch only when the user explicitly confirms that the mixed domains are intentional.
+
+Keep each `features/...` branch limited to one domain by default. Do not create a replacement branch from the current feature branch. This domain check takes precedence over the general topic-match options below.
+
 - **Clear match** (the change is what the branch name describes, or a natural continuation of it) → proceed normally, no need to ask.
 - **Clear mismatch** (the diff is about a different feature/module than the branch name describes — e.g. a `features/foo/cache-control-middleware` branch receiving an unrelated change to a `templateId` field on a different API) → **stop and ask the user** before composing the commit message, offering:
   1. Cut a new `features/...` branch off `develop` for this change (per Step 1's branching rules) and commit there instead
